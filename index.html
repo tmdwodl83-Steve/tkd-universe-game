@@ -4170,10 +4170,7 @@ body {
         </div>
 
         <div class="intro-secondary-row">
-          <button class="intro-secondary-btn" onclick="App.showRanking()">
-            <span class="svg-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></span>
-            <span data-i18n="intro.ranking">랭킹</span>
-          </button>
+          <button class="intro-secondary-btn" onclick="App.showRanking()" data-i18n="intro.ranking">🏆 랭킹</button>
           <button class="intro-secondary-btn" onclick="App.closeSettingsMenu(); App.showTutorialSelect()" data-i18n="intro.tutorial">📚 튜토리얼</button>
         </div>
       </div>
@@ -4226,7 +4223,7 @@ body {
         <div class="mode-card-features">
           <span class="feature-chip" data-i18n="mode.challenge.feat1">⏰ 30초</span>
           <span class="feature-chip" data-i18n="mode.challenge.feat2">💥 1.5x 보너스</span>
-          <span class="feature-chip"><span class="svg-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></span> <span data-i18n="mode.challenge.feat3">랭킹 등록</span></span>
+          <span class="feature-chip" data-i18n="mode.challenge.feat3">🏆 랭킹 등록</span>
         </div>
         <div class="mode-card-stats">
           <span class="mode-best-label" data-i18n="mode.best">🏆 최고 기록</span>
@@ -4909,7 +4906,7 @@ const I18N = {
     // ===== 인트로 (메인화면) =====
     'intro.tagline': '각성 · 수련 · 성장 · 함께',
     'intro.cta': '도장 입장',
-    'intro.ranking': '랭킹',
+    'intro.ranking': '🏆 랭킹',
     'intro.tutorial': '📚 튜토리얼',
     'intro.toggle.voice': '🔊 음성',
     'intro.toggle.sound': '🥁 효과음',
@@ -4929,7 +4926,7 @@ const I18N = {
     'mode.challenge.desc': '30초 안에 최고 점수에 도전. 마지막 5초는 보너스 타임 (1.5배)!',
     'mode.challenge.feat1': '⏰ 30초',
     'mode.challenge.feat2': '💥 1.5x 보너스',
-    'mode.challenge.feat3': '랭킹 등록',
+    'mode.challenge.feat3': '🏆 랭킹 등록',
     'mode.best': '🏆 최고 기록',
     'mode.minitag.practice': '🥋 일반 모드',
     'mode.minitag.challenge': '⚡ 챌린지 모드',
@@ -5184,7 +5181,7 @@ const I18N = {
     // ===== Intro (Main) =====
     'intro.tagline': 'Awaken · Train · Grow · Together',
     'intro.cta': 'Enter Dojo',
-    'intro.ranking': 'Ranking',
+    'intro.ranking': '🏆 Ranking',
     'intro.tutorial': '📚 Tutorial',
     'intro.toggle.voice': '🔊 Voice',
     'intro.toggle.sound': '🥁 SFX',
@@ -5204,7 +5201,7 @@ const I18N = {
     'mode.challenge.desc': 'Score the highest in 30 seconds. Last 5 seconds is bonus time (1.5x)!',
     'mode.challenge.feat1': '⏰ 30s',
     'mode.challenge.feat2': '💥 1.5x Bonus',
-    'mode.challenge.feat3': 'Leaderboard',
+    'mode.challenge.feat3': '🏆 Leaderboard',
     'mode.best': '🏆 Best',
     'mode.minitag.practice': '🥋 Practice',
     'mode.minitag.challenge': '⚡ Challenge',
@@ -7159,7 +7156,7 @@ const Game = {
 
     // 시간 보정: 짧게 플레이하고 끝났으면 SS 못 받게
     // - 일반 모드: 30초 미만이면 점수율 cap을 시간에 비례해 낮춤
-    // - 챌린지 모드: 60초 고정이라 보정 X
+    // - 챌린지 모드: 30초 고정이라 보정 X
     if (mode === 'practice' && elapsedSec < 30) {
       const timeFactor = elapsedSec / 30;  // 0.0 ~ 1.0
       scoreRate = scoreRate * timeFactor;
