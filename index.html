@@ -5402,6 +5402,8 @@ const App = {
     if (mode === 'challenge') {
       // v1 흐름: 모드 선택 (일반/챌린지) → 캐릭터 선택
       this.state.universeMode = 'challenge';
+      // [v13] 이전 climb 모드 잔재 제거 — selectMode에서 다시 세팅됨
+      this.state.selectedMode = null;
       showScreen('mode-select-screen');
     } else if (mode === 'climb') {
       // v2 흐름: 캐릭터 선택 → 게임
@@ -5411,7 +5413,8 @@ const App = {
       if (!localStorage.getItem('tkdClimbTutorialDone')) {
         Climb.startTutorial(true); // auto=true
       } else {
-        this.showCharacterSelect();
+        // [v13 FIX] v1의 showCharacterSelect 대신 v2 전용 climb-char-select-screen으로
+        Climb.enter();
       }
     }
   },
@@ -5631,12 +5634,29 @@ const App = {
     const name = input.value.trim() || 'Player';
     localStorage.setItem('tkdPlayerName', name);
 
+    // [v13 FIX] climb 모드는 v1 카운트다운/Game.start 사용 X — v2 Climb.start로 우회
+    if (this.state.selectedMode === 'climb' || this.state.universeMode === 'climb') {
+      // v1 캐릭터 선택에서 들어왔어도 climb 모드면 v2 게임 시작
+      if (this.state.selectedChar) {
+        // climb는 자체 selectedChar 시스템 사용
+        Climb.state.selectedChar = this.state.selectedChar;
+        localStorage.setItem('tkdClimbSelectedChar', this.state.selectedChar);
+      }
+      Climb.start();
+      return;
+    }
+
     Game.startCountdown(this.state.selectedMode, this.state.selectedChar, name);
   },
 
   retry() {
     if (!this.state.selectedMode) {
       this.showIntro();
+      return;
+    }
+    // [v13 FIX] climb 모드 retry는 Climb.start
+    if (this.state.selectedMode === 'climb' || this.state.universeMode === 'climb') {
+      Climb.start();
       return;
     }
     const name = localStorage.getItem('tkdPlayerName') || 'Player';
@@ -5922,8 +5942,15 @@ const Game = {
 
     const numEl = document.getElementById('countdown-number');
     const modeEl = document.getElementById('countdown-mode');
+    // [v13 FIX] 알려지지 않은 모드(climb 등)에 대한 방어 코드
     const cfg = this.config.modes[mode];
-    modeEl.textContent = `${cfg.icon} ${i18n.t(cfg.nameKey)}`;
+    if (cfg) {
+      modeEl.textContent = `${cfg.icon} ${i18n.t(cfg.nameKey)}`;
+    } else {
+      // climb 등 v1 모드가 아닌 경우 — 문자열 모드명만 표시 (에러 방지)
+      modeEl.textContent = mode || '';
+      console.warn('[startCountdown] Unknown mode:', mode);
+    }
 
     // 언어별 카운트다운 발화
     const isKo = i18n.lang === 'ko';
@@ -6685,11 +6712,46 @@ const Game = {
 
     if (navigator.clipboard) {
       navigator.clipboard.writeText(fullText).then(() => {
-        alert(copiedMsg + fullText);
+        // [v13] alert → 토스트로 대체 (UX 개선)
+        this.showToast(copiedMsg.split('\n')[0]);
+      }).catch(() => {
+        // 복사 실패 시 fallback: prompt로 표시
+        prompt(promptMsg, fullText);
       });
     } else {
       prompt(promptMsg, fullText);
     }
+  },
+
+  // ===== 간단한 토스트 (Game 모듈 전용) =====
+  showToast(msg) {
+    let toast = document.getElementById('game-toast');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'game-toast';
+      toast.style.cssText = `
+        position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
+        background: rgba(10,14,26,0.95); backdrop-filter: blur(12px);
+        border: 1px solid #3a4258; color: #fff;
+        padding: 12px 20px; border-radius: 999px;
+        font-size: 13px; font-weight: 600;
+        z-index: 10000; opacity: 0; pointer-events: none;
+        transition: opacity 0.3s, transform 0.3s;
+        box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+        max-width: 90%; text-align: center;
+      `;
+      document.body.appendChild(toast);
+    }
+    toast.textContent = msg;
+    requestAnimationFrame(() => {
+      toast.style.opacity = '1';
+      toast.style.transform = 'translateX(-50%) translateY(-10px)';
+    });
+    clearTimeout(this._toastTimer);
+    this._toastTimer = setTimeout(() => {
+      toast.style.opacity = '0';
+      toast.style.transform = 'translateX(-50%) translateY(0)';
+    }, 2500);
   },
 
   // ===== UI 헬퍼 =====
@@ -8958,6 +9020,31 @@ body.debug-on #debug-toggle { display: flex; }
 
 <script>
 (function() {
+  // [v13] 디버그 오버레이 활성화 조건:
+  // 1) URL에 ?debug=1 또는 #debug 포함
+  // 2) localStorage에 'tkdDebug' = '1' 세팅 (개발자 영구 활성화용)
+  // 3) tkdSettings의 debug=true (설정 메뉴에서 켰을 때)
+  const params = new URLSearchParams(location.search);
+  let settingsDebug = false;
+  try {
+    const saved = JSON.parse(localStorage.getItem('tkdSettings') || '{}');
+    settingsDebug = saved.debug === true;
+  } catch {}
+
+  const isDebug = params.get('debug') === '1'
+    || location.hash.includes('debug')
+    || localStorage.getItem('tkdDebug') === '1'
+    || settingsDebug;
+
+  if (!isDebug) {
+    // 디버그 모드 아니면 오버레이/토글 DOM 제거
+    const overlay = document.getElementById('debug-overlay');
+    const toggle = document.getElementById('debug-toggle');
+    if (overlay) overlay.remove();
+    if (toggle) toggle.remove();
+    return;
+  }
+
   const log = document.getElementById('debug-log');
   if (!log) return;
   
