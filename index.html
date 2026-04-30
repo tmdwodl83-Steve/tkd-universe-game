@@ -506,16 +506,16 @@ body {
 .intro-hero-chars {
   position: absolute;
   left: 50%;
-  /* [FIX] top: 50% (정중앙) → bottom 기준 도킹으로 변경
-     기존: 화면 정중앙에 배치 → 모바일 짧은 세로에서 하단 버튼과 겹침
-     수정: 하단 버튼 영역 위쪽에 발 끝을 두고 위로 펼침 → 화면 비율 무관 안정 */
-  bottom: 30%;
+  /* [v13 FIX] 캐릭터 가려짐 해결 — 카드 위로 더 노출
+     이전: bottom: 38% (카드에 의해 하반신 가림)
+     수정: bottom: 46% (캐릭터가 카드 위에 명확히 보이도록) */
+  bottom: 46%;
   transform: translate(-50%, 0);
   /* 너비는 컨테이너에 맞춤, 비율 유지 */
-  width: 96%;
-  max-width: 520px;
+  width: 92%;
+  max-width: 500px;
   height: auto;
-  /* 모바일에서 너무 커지지 않도록 세로 상한 */
+  /* 모바일에서 캐릭터가 잘 보이도록 세로 상한 */
   max-height: 52vh;
   object-fit: contain;
   object-position: bottom center;
@@ -529,6 +529,20 @@ body {
 @keyframes charsFloat {
   0%, 100% { transform: translate(-50%, 0); }
   50%      { transform: translate(-50%, -8px); }
+}
+
+/* 작은 화면 대응 */
+@media (max-height: 750px) {
+  .intro-hero-chars {
+    bottom: 48%;
+    max-height: 48vh;
+  }
+}
+@media (max-height: 650px) {
+  .intro-hero-chars {
+    bottom: 50%;
+    max-height: 44vh;
+  }
 }
 
 /* 상단 페이드 (로고 가독성용) */
@@ -2868,9 +2882,9 @@ body {
 
 .climb-stair {
   width: 110px; height: 36px;
-  background: linear-gradient(180deg, #232a3d 0%, #1a2030 100%);
+  background: linear-gradient(180deg, #2a3142 0%, #1f2638 100%);
   border: 1px solid #3a4258;
-  border-radius: 6px;
+  border-radius: 8px;
   margin-top: -2px;
   flex-shrink: 0;
   position: relative;
@@ -2879,10 +2893,61 @@ body {
 .climb-stair.left  { transform: translateX(-55px); }
 .climb-stair.right { transform: translateX(55px); }
 
-.climb-stair.preview-1 { opacity: 0.85; }
-.climb-stair.preview-2 { opacity: 0.55; }
-.climb-stair.preview-3 { opacity: 0.30; }
-.climb-stair.preview-4 { opacity: 0.15; }
+/* === [v13 NEW] 캐릭터 점프 애니메이션 ===
+   계단 발판은 좌(transform: translateX(-55px))와 우(translateX(55px))로 위치.
+   캐릭터가 좌→우 또는 우→좌 점프할 때, 시각적 이동감을 주기 위해
+   임시로 캐릭터 이미지를 반대 방향에서 도착하는 형태로 표현. */
+.climb-character {
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes charJumpRight {
+  0% {
+    transform: translateX(-50%) translate(-110px, 30px) rotate(-8deg) scale(0.95);
+    opacity: 0.6;
+  }
+  40% {
+    transform: translateX(-50%) translate(-30px, -20px) rotate(0deg) scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(-50%) translate(0, 0) rotate(0deg) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes charJumpLeft {
+  0% {
+    transform: translateX(-50%) translate(110px, 30px) rotate(8deg) scale(0.95);
+    opacity: 0.6;
+  }
+  40% {
+    transform: translateX(-50%) translate(30px, -20px) rotate(0deg) scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(-50%) translate(0, 0) rotate(0deg) scale(1);
+    opacity: 1;
+  }
+}
+
+.climb-character.jumping-right { animation: charJumpRight 0.32s cubic-bezier(0.4, 0, 0.2, 1); }
+.climb-character.jumping-left  { animation: charJumpLeft  0.32s cubic-bezier(0.4, 0, 0.2, 1); }
+
+/* === [v13 NEW] 발판 스크롤 효과 — 진행 시 위 발판들이 살짝 내려오면서 시각적 등반 느낌 === */
+@keyframes stairsScrollDown {
+  0% { transform: translateY(-38px); opacity: 0.7; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+
+.climb-stairs.scrolling .climb-stair {
+  animation: stairsScrollDown 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.climb-stair.preview-1 { opacity: 0.95; }
+.climb-stair.preview-2 { opacity: 0.75; }
+.climb-stair.preview-3 { opacity: 0.55; }
+.climb-stair.preview-4 { opacity: 0.35; }
 
 .climb-stair.current {
   border-color: var(--climb-primary);
@@ -2920,10 +2985,16 @@ body {
 
 .climb-character {
   position: absolute;
-  top: -50px; left: 50%; transform: translateX(-50%);
-  width: 60px; height: 60px;
-  filter: drop-shadow(0 4px 8px rgba(34,197,94,0.4));
-  z-index: 2;
+  /* [v12 FIX] 발이 계단에 정확히 닿도록
+     이전: top: -50px (계단 위로 50px = 발이 계단 위 10px 떠 있음)
+     수정: bottom: 0 + height 70px (발이 계단 상단에 정확히 닿음) */
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 70px; height: 70px;
+  filter: drop-shadow(0 4px 12px rgba(34,197,94,0.5));
+  z-index: 5;
+  pointer-events: none;
 }
 
 /* 터치 존 (반투명 좌/우 절반) */
@@ -7126,6 +7197,9 @@ const Climb = {
       lastBeltKey: null,
     };
 
+    // [v13 FIX] 첫 obstacleAtCurrent 세팅 — 첫 발판의 다음 칸 장애물
+    this.state.obstacleAtCurrent = this.state.obstacles[0];
+
     // 사망 애니메이션 클래스 제거 (이전 게임 잔재)
     const container = document.getElementById('climb-game-screen');
     if (container) {
@@ -7234,8 +7308,17 @@ const Climb = {
     const inFake = Date.now() < this.state.fakeUntil;
     const ob = this.state.obstacleAtCurrent;
 
-    // 명상 구간은 자동 진행이라 입력 무시
-    if (ob && ob.type === 'meditation') return;
+    // [v13 FIX] 명상 구간이 다음 칸이면 자동 진행 (입력은 진행 트리거 역할)
+    // 명상이면 방향 무시하고 무조건 통과 (사용자가 어떤 방향이든 누르면 진행)
+    if (ob && ob.type === 'meditation') {
+      // setTimeout으로 자동 진행될 예정이지만, 사용자 입력 시 즉시 처리
+      if (this.meditationTimeout) {
+        clearTimeout(this.meditationTimeout);
+        this.meditationTimeout = null;
+      }
+      this.handleSuccess();
+      return;
+    }
 
     const expected = this.state.upcoming[0] ? 'right' : 'left';
 
@@ -7317,6 +7400,17 @@ const Climb = {
       if (App.settings.sound) Audio.playFakeWarning();
     }
 
+    // 명상이 다음 칸이면 0.8초 후 자동 진행 (사범의 짧은 명상)
+    if (this.state.obstacleAtCurrent && this.state.obstacleAtCurrent.type === 'meditation') {
+      if (this.meditationTimeout) clearTimeout(this.meditationTimeout);
+      this.meditationTimeout = setTimeout(() => {
+        if (this.state.isRunning && !this.state.isPaused
+            && this.state.obstacleAtCurrent && this.state.obstacleAtCurrent.type === 'meditation') {
+          this.handleSuccess();
+        }
+      }, 800);
+    }
+
     // 띠 변경 체크
     this.checkBeltChange();
 
@@ -7332,6 +7426,24 @@ const Climb = {
     }
 
     this.render();
+
+    // [v13 NEW] 캐릭터 점프 애니메이션 + 발판 스크롤 효과
+    // 새 currentDir이 'right'면 우측 발판으로 점프, 'left'면 좌측 발판으로 점프
+    requestAnimationFrame(() => {
+      const charImg = document.querySelector('.climb-character');
+      if (charImg) {
+        charImg.classList.remove('jumping-left', 'jumping-right');
+        // 강제 reflow
+        void charImg.offsetWidth;
+        charImg.classList.add(this.state.currentDir === 'right' ? 'jumping-right' : 'jumping-left');
+      }
+      const stairsEl = document.getElementById('climb-stairs');
+      if (stairsEl) {
+        stairsEl.classList.remove('scrolling');
+        void stairsEl.offsetWidth;
+        stairsEl.classList.add('scrolling');
+      }
+    });
   },
 
   getCurrentComboTier() {
@@ -7470,6 +7582,8 @@ const Climb = {
   pause() {
     if (!this.state.isRunning || this.state.isPaused) return;
     this.state.isPaused = true;
+    // 명상 타이머가 돌고 있으면 일시정지
+    if (this.meditationTimeout) { clearTimeout(this.meditationTimeout); this.meditationTimeout = null; }
     showScreen('climb-pause-screen');
     this.renderPauseInfo();
   },
@@ -7477,6 +7591,15 @@ const Climb = {
   resume() {
     this.state.isPaused = false;
     showScreen('climb-game-screen');
+    // 명상 칸이면 타이머 재시작
+    if (this.state.obstacleAtCurrent && this.state.obstacleAtCurrent.type === 'meditation') {
+      this.meditationTimeout = setTimeout(() => {
+        if (this.state.isRunning && !this.state.isPaused
+            && this.state.obstacleAtCurrent && this.state.obstacleAtCurrent.type === 'meditation') {
+          this.handleSuccess();
+        }
+      }, 1200);
+    }
   },
 
   // 일시정지에서 바로 게임 재시작 (confirm 없음, 현재 진행 버림)
@@ -7640,6 +7763,7 @@ const Climb = {
   cleanup() {
     if (this.gaugeInterval) { clearInterval(this.gaugeInterval); this.gaugeInterval = null; }
     if (this.timeInterval) { clearInterval(this.timeInterval); this.timeInterval = null; }
+    if (this.meditationTimeout) { clearTimeout(this.meditationTimeout); this.meditationTimeout = null; }
   },
 
   // ===== 캐릭터 선택 그리드 렌더 =====
