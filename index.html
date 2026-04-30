@@ -2762,6 +2762,66 @@ body {
 }
 .climb-toast.show { opacity: 1; transform: translateX(-50%) translateY(-10px); }
 
+/* === [v13 NEW] 효과 메시지 (격파/명상 등 짧은 floating text) === */
+.climb-effect-msg {
+  position: absolute;
+  left: 50%;
+  top: 35%;
+  transform: translateX(-50%);
+  z-index: 100;
+  font-size: 22px;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 2px 8px rgba(0,0,0,0.8), 0 0 20px currentColor;
+  pointer-events: none;
+  white-space: nowrap;
+  animation: effectMsgPop 1.2s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+.climb-effect-msg.break { color: #f97316; }
+.climb-effect-msg.meditation { color: #a855f7; }
+.climb-effect-msg.combo { color: #22c55e; }
+
+@keyframes effectMsgPop {
+  0%   { opacity: 0; transform: translateX(-50%) translateY(20px) scale(0.6); }
+  20%  { opacity: 1; transform: translateX(-50%) translateY(-10px) scale(1.15); }
+  40%  { transform: translateX(-50%) translateY(-20px) scale(1); }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-80px) scale(0.9); }
+}
+
+/* === [v13 NEW] 띠 승급 배너 (큰 알림 메시지) === */
+.climb-belt-banner {
+  position: absolute;
+  left: 50%; top: 30%;
+  transform: translateX(-50%) translateY(-50%);
+  z-index: 200;
+  padding: 16px 32px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, rgba(234,179,8,0.95) 0%, rgba(245,158,11,0.95) 100%);
+  border: 2px solid #fbbf24;
+  box-shadow: 0 0 40px rgba(234,179,8,0.6), 0 8px 32px rgba(0,0,0,0.5);
+  font-size: 18px; font-weight: 800; color: #1a1d2e;
+  text-align: center;
+  pointer-events: none;
+  animation: beltBannerPop 1.2s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  white-space: nowrap;
+}
+.climb-belt-banner-title {
+  font-size: 12px; font-weight: 700;
+  letter-spacing: 2px; opacity: 0.7;
+  margin-bottom: 4px;
+}
+.climb-belt-banner-name {
+  font-size: 24px; font-weight: 900;
+}
+
+@keyframes beltBannerPop {
+  0%   { opacity: 0; transform: translateX(-50%) translateY(-50%) scale(0.5); }
+  20%  { opacity: 1; transform: translateX(-50%) translateY(-50%) scale(1.1); }
+  35%  { transform: translateX(-50%) translateY(-50%) scale(1); }
+  70%  { opacity: 1; transform: translateX(-50%) translateY(-50%) scale(1); }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-80%) scale(0.95); }
+}
+
 @keyframes climbCardShake {
   0%, 100% { transform: translateX(0); }
   25% { transform: translateX(-3px); }
@@ -2877,81 +2937,134 @@ body {
   position: absolute; inset: 0;
   display: flex; flex-direction: column-reverse;
   align-items: center; justify-content: flex-start;
-  padding: 20px 0 80px;
+  /* [v13.8] 캐릭터(현재 발판)가 화면 약 60% 지점에 오도록
+     아래 padding 늘려서 passed 발판이 들어갈 공간 확보 */
+  padding: 20px 0 240px;
 }
 
 .climb-stair {
-  width: 110px; height: 36px;
-  background: linear-gradient(180deg, #2a3142 0%, #1f2638 100%);
-  border: 1px solid #3a4258;
-  border-radius: 8px;
-  margin-top: -2px;
+  /* [v13.8 STAIRCASE] 발판 수직 간격 회복 — 진짜 계단 거리감
+     너비 100px, 높이 36px, margin-top 8px (단차 + 간격) */
+  width: 100px; height: 36px;
+  background: linear-gradient(180deg, #3a4258 0%, #2a3142 60%, #1f2638 100%);
+  border: 1px solid #4a5268;
+  border-top-color: #5a6278;
+  border-radius: 6px;
+  /* [v13.8 KEY] margin-top 8px — 발판 간 8px 수직 간격 → 점프 거리감 */
+  margin-top: 8px;
   flex-shrink: 0;
   position: relative;
   transition: opacity 0.3s, transform 0.3s;
+  --stair-x: 0px;
+  transform: translateX(var(--stair-x));
+  /* 단차 그림자 */
+  box-shadow:
+    0 4px 0 rgba(0,0,0,0.5),
+    0 6px 10px rgba(0,0,0,0.4),
+    inset 0 1px 0 rgba(255,255,255,0.12);
 }
-.climb-stair.left  { transform: translateX(-55px); }
-.climb-stair.right { transform: translateX(55px); }
+/* 호환용 (이젠 JS에서 인라인으로 X 부여) */
+.climb-stair.left  { --stair-x: -50px; }
+.climb-stair.right { --stair-x: 50px; }
 
 /* === [v13 NEW] 캐릭터 점프 애니메이션 ===
-   계단 발판은 좌(transform: translateX(-55px))와 우(translateX(55px))로 위치.
+   계단 발판은 좌(--stair-x: -55px)와 우(55px)로 위치.
    캐릭터가 좌→우 또는 우→좌 점프할 때, 시각적 이동감을 주기 위해
    임시로 캐릭터 이미지를 반대 방향에서 도착하는 형태로 표현. */
-.climb-character {
-  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
 
+/* [v13.9] 방향전환 점프 (turn) — 현재 위치에서 위로 솟구치며 360 회전 느낌
+   캐릭터는 X=0 그대로. Y만 위로 갔다 내려옴. scaleX는 시작/끝에서 다른 값
+   → 시각적으로 _점프 중에 좌우 반전_ = 방향전환 효과
+   주의: jumping-right는 "right로 turn해서 도착" → 시작은 left(반대) 보고 있다가 right로 뒤집힘
+   하지만 우리 facing 모델은 _도착 시점 facing이 right_라는 의미. 단순화:
+   회전 효과는 scaleX 직접 애니메이트 (1 → -1 또는 -1 → 1)
+*/
 @keyframes charJumpRight {
-  0% {
-    transform: translateX(-50%) translate(-110px, 30px) rotate(-8deg) scale(0.95);
-    opacity: 0.6;
-  }
-  40% {
-    transform: translateX(-50%) translate(-30px, -20px) rotate(0deg) scale(1.08);
-    opacity: 1;
-  }
-  100% {
-    transform: translateX(-50%) translate(0, 0) rotate(0deg) scale(1);
-    opacity: 1;
-  }
+  /* "right로 방향전환해서 한 칸 올라감" — 도착 시 facing=right
+     PNG가 _좌측 보고 있는_ 기본이므로 facing=right → scaleX=-1 (반전)
+     점프 시작: facing=left(이전), scaleX=1 (그대로)
+     중간: 회전 중 (scaleX=0)
+     끝: facing=right, scaleX=-1 */
+  0%   { transform: translateX(-50%) translateY(0) scaleX(1) scale(1); }
+  20%  { transform: translateX(-50%) translateY(-25px) scaleX(0.5) scale(1.05); }
+  50%  { transform: translateX(-50%) translateY(-35px) scaleX(-0.1) scale(1.1); }
+  80%  { transform: translateX(-50%) translateY(-15px) scaleX(-0.7) scale(1.05); }
+  100% { transform: translateX(-50%) translateY(0) scaleX(-1) scale(1); }
 }
 
 @keyframes charJumpLeft {
-  0% {
-    transform: translateX(-50%) translate(110px, 30px) rotate(8deg) scale(0.95);
-    opacity: 0.6;
-  }
-  40% {
-    transform: translateX(-50%) translate(30px, -20px) rotate(0deg) scale(1.08);
-    opacity: 1;
-  }
-  100% {
-    transform: translateX(-50%) translate(0, 0) rotate(0deg) scale(1);
-    opacity: 1;
-  }
+  /* "left로 방향전환해서 한 칸 올라감" — 도착 시 facing=left, scaleX=1 (PNG 그대로) */
+  0%   { transform: translateX(-50%) translateY(0) scaleX(-1) scale(1); }
+  20%  { transform: translateX(-50%) translateY(-25px) scaleX(-0.5) scale(1.05); }
+  50%  { transform: translateX(-50%) translateY(-35px) scaleX(0.1) scale(1.1); }
+  80%  { transform: translateX(-50%) translateY(-15px) scaleX(0.7) scale(1.05); }
+  100% { transform: translateX(-50%) translateY(0) scaleX(1) scale(1); }
 }
 
-.climb-character.jumping-right { animation: charJumpRight 0.32s cubic-bezier(0.4, 0, 0.2, 1); }
-.climb-character.jumping-left  { animation: charJumpLeft  0.32s cubic-bezier(0.4, 0, 0.2, 1); }
+.climb-character.jumping-right { animation: charJumpRight 0.36s cubic-bezier(0.4, 0, 0.2, 1); }
+.climb-character.jumping-left  { animation: charJumpLeft  0.36s cubic-bezier(0.4, 0, 0.2, 1); }
 
-/* === [v13 NEW] 발판 스크롤 효과 — 진행 시 위 발판들이 살짝 내려오면서 시각적 등반 느낌 === */
+/* [v13.9] 직진 점프 (▲ 오르기) — 같은 방향, 위로 살짝 솟구쳤다 내려옴
+   facing 변화 없음. scaleX는 var(--char-flip) 그대로 유지 */
+@keyframes charJumpUp {
+  0%   { transform: translateX(-50%) scaleX(var(--char-flip)) translateY(0) scale(1); }
+  35%  { transform: translateX(-50%) scaleX(var(--char-flip)) translateY(-30px) scale(1.08); }
+  100% { transform: translateX(-50%) scaleX(var(--char-flip)) translateY(0) scale(1); }
+}
+.climb-character.jumping-up { animation: charJumpUp 0.32s cubic-bezier(0.4, 0, 0.2, 1); }
+
+/* === [v13 FIX] 발판 스크롤 효과 — X 좌표 유지하면서 Y만 애니메이트 === */
 @keyframes stairsScrollDown {
-  0% { transform: translateY(-38px); opacity: 0.7; }
-  100% { transform: translateY(0); opacity: 1; }
+  0%   { transform: translateX(var(--stair-x)) translateY(-44px); opacity: 0.7; }
+  100% { transform: translateX(var(--stair-x)) translateY(0);     opacity: 1; }
 }
 
 .climb-stairs.scrolling .climb-stair {
   animation: stairsScrollDown 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.climb-stair.preview-1 { opacity: 0.95; }
-.climb-stair.preview-2 { opacity: 0.75; }
-.climb-stair.preview-3 { opacity: 0.55; }
-.climb-stair.preview-4 { opacity: 0.35; }
+/* [v13 FIX] 발판 z-index 계층:
+   가까운(미래) 발판일수록 더 위로 → 시각적 깊이감 + 아이템 가림 방지 */
+.climb-stair.preview-1 { opacity: 0.95; z-index: 8; }
+.climb-stair.preview-2 { opacity: 0.75; z-index: 7; }
+.climb-stair.preview-3 { opacity: 0.55; z-index: 6; }
+.climb-stair.preview-4 { opacity: 0.35; z-index: 5; }
+
+/* [v13.8 NEW] passed (지나온) 발판 — 점진 페이드 아웃, 무채색 */
+.climb-stair.passed {
+  /* 지나온 발판은 채도 낮게, 살짝 어둡게 */
+  background: linear-gradient(180deg, #2a3142 0%, #1f2638 100%);
+  border-color: #2a3142;
+}
+.climb-stair.passed-1 { opacity: 0.7;  z-index: 4; }
+.climb-stair.passed-2 { opacity: 0.55; z-index: 3; }
+.climb-stair.passed-3 { opacity: 0.4;  z-index: 2; }
+.climb-stair.passed-4 { opacity: 0.25; z-index: 1; }
+.climb-stair.passed-5 { opacity: 0.15; z-index: 1; }
 
 .climb-stair.current {
   border-color: var(--climb-primary);
-  box-shadow: 0 0 16px rgba(34,197,94,0.4);
+  /* [v13.6 FIX] 발광을 outline으로 — 캐릭터(자식 요소)를 가리지 않음
+     이전: box-shadow: 0 0 16px (캐릭터 머리 위로 발광 그려짐)
+     수정: 발판 자체에 강한 border + 별도 ::after로 발광 (z-index 낮게) */
+  z-index: 30;
+}
+.climb-stair.current::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 8px;
+  box-shadow: 0 0 16px rgba(34,197,94,0.5);
+  pointer-events: none;
+  z-index: -1; /* 발판 뒤로 — 캐릭터는 발판 위(z:20) → 발광은 더 뒤 */
+}
+
+/* [v13 FIX] 장애물(송판/명상/페이크) 있는 발판은 z-index 추가 가산
+   단, current에는 적용 안 함 (current가 항상 위) */
+.climb-stair.has-obstacle:not(.current),
+.climb-stair.has-meditation:not(.current),
+.climb-stair.has-fake:not(.current) {
+  z-index: 12;
 }
 
 .climb-stair.has-obstacle {
@@ -2981,6 +3094,8 @@ body {
   top: -22px; left: 50%; transform: translateX(-50%);
   font-size: 22px;
   filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+  /* [v13 FIX] 아이템(송판/명상/페이크)이 다른 발판 뒤로 가려지지 않도록 */
+  z-index: 15;
 }
 
 .climb-character {
@@ -2990,12 +3105,18 @@ body {
      수정: bottom: 0 + height 70px (발이 계단 상단에 정확히 닿음) */
   bottom: 4px;
   left: 50%;
-  transform: translateX(-50%);
+  /* [v13 NEW] CSS 변수로 facing 좌우 반전 (기본 1=우향, -1=좌향) */
+  --char-flip: 1;
+  transform: translateX(-50%) scaleX(var(--char-flip));
   width: 70px; height: 70px;
   filter: drop-shadow(0 4px 12px rgba(34,197,94,0.5));
-  z-index: 5;
+  /* [v13 FIX] 캐릭터를 모든 발판 위로 (이전 z-index: 5에서 강화) */
+  z-index: 20;
   pointer-events: none;
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
+
+/* [v13] 캐릭터 좌우 반전 (--char-flip은 facing에 따라 자동 적용) */
 
 /* 터치 존 (반투명 좌/우 절반) */
 .climb-touch-zone {
@@ -3008,28 +3129,101 @@ body {
 .climb-touch-left { left: 0; }
 .climb-touch-right { right: 0; }
 
-/* 입력 힌트 (모바일 시각적 명확성) */
+/* [v13.6] 입력 힌트 — 무한의 계단 스타일 (아이콘 + 라벨) */
 .climb-input-hint {
   position: relative; z-index: 10;
-  display: flex; gap: 12px;
+  display: flex; gap: 14px;
   padding: 12px 16px;
   padding-bottom: max(12px, calc(env(safe-area-inset-bottom) + 8px));
 }
 .climb-input-btn {
   flex: 1;
-  height: 56px;
-  background: rgba(26,32,48,0.7);
+  height: 72px;
+  background: rgba(26,32,48,0.85);
   backdrop-filter: blur(10px);
   border: 2px solid var(--border-light);
-  border-radius: 16px;
-  font-size: 24px; color: var(--text-primary);
+  border-radius: 18px;
   cursor: pointer; font-family: inherit;
   transition: all 0.1s;
+  /* 아이콘 + 라벨 세로 배치 */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px;
+  /* 살짝 떠있는 그림자 */
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.06);
 }
 .climb-input-btn:active {
-  background: rgba(34,197,94,0.2);
+  transform: scale(0.96);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+}
+.climb-input-btn-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  /* SVG는 currentColor 사용 → 버튼별 색상 상속 */
+  color: var(--text-primary);
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,0.5));
+}
+.climb-input-btn-icon svg {
+  display: block;
+}
+.climb-input-btn-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  color: var(--text-secondary);
+}
+
+/* [v13.11] 공용 인라인 SVG 아이콘 — 이모지 대체용
+   button/span 안에 들어가서 버튼 라벨과 함께 흐름. currentColor로 색 상속 */
+.svg-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: -3px;
+  width: 1.1em;
+  height: 1.1em;
+  flex-shrink: 0;
+}
+.svg-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* [v13.6] 방향전환 버튼 — 노란색 (회전/전환의 색) */
+.climb-input-turn {
+  border-color: rgba(234,179,8,0.5);
+  background: linear-gradient(180deg, rgba(234,179,8,0.12) 0%, rgba(26,32,48,0.85) 100%);
+}
+.climb-input-turn:active {
+  background: linear-gradient(180deg, rgba(234,179,8,0.3) 0%, rgba(26,32,48,0.85) 100%);
+  border-color: var(--climb-lightning);
+}
+.climb-input-turn .climb-input-btn-label {
+  color: rgba(234,179,8,0.95);
+}
+.climb-input-turn .climb-input-btn-icon {
+  color: rgba(234,179,8,0.95);
+}
+
+/* [v13.6] 오르기 버튼 — 녹색 (전진/등반의 색) */
+.climb-input-up {
+  border-color: rgba(34,197,94,0.5);
+  background: linear-gradient(180deg, rgba(34,197,94,0.12) 0%, rgba(26,32,48,0.85) 100%);
+}
+.climb-input-up:active {
+  background: linear-gradient(180deg, rgba(34,197,94,0.3) 0%, rgba(26,32,48,0.85) 100%);
   border-color: var(--climb-primary);
-  transform: scale(0.98);
+}
+.climb-input-up .climb-input-btn-label {
+  color: rgba(34,197,94,0.95);
+}
+.climb-input-up .climb-input-btn-icon {
+  color: rgba(34,197,94,0.95);
 }
 
 /* 사망 애니메이션 */
@@ -3061,6 +3255,10 @@ body {
   position: absolute; top: 50%; left: 50%;
   transform: translate(-50%, -50%);
   z-index: 60; opacity: 0; pointer-events: none;
+  /* [v13 FIX] 텍스트 가운데 정렬 (긴 텍스트도 중앙) */
+  text-align: center;
+  width: max-content;
+  max-width: 90%;
 }
 #climb-game-screen.dying .climb-game-over-text {
   animation: gameOverShow 0.8s ease-out forwards;
@@ -3078,6 +3276,9 @@ body {
   -webkit-background-clip: text; background-clip: text;
   -webkit-text-fill-color: transparent;
   text-shadow: 0 4px 20px rgba(239,68,68,0.5);
+  /* [v13 FIX] 가운데 정렬 */
+  text-align: center;
+  white-space: nowrap;
 }
 
 .climb-dark-fade {
@@ -3653,14 +3854,20 @@ body {
   padding-bottom: max(12px, calc(env(safe-area-inset-bottom) + 8px));
 }
 .climb-tut-btn {
-  flex: 1; height: 56px;
-  background: rgba(26,32,48,0.7);
+  flex: 1; height: 72px;
+  background: rgba(26,32,48,0.85);
   backdrop-filter: blur(10px);
   border: 2px solid var(--border-light);
-  border-radius: 16px;
-  font-size: 24px; color: var(--text-primary);
+  border-radius: 18px;
   cursor: pointer; font-family: inherit;
   transition: all 0.1s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.06);
 }
 .climb-tut-btn.guide-active {
   border-color: var(--climb-lightning);
@@ -3671,7 +3878,21 @@ body {
   0%, 100% { box-shadow: 0 0 0 0 rgba(234,179,8,0.5); }
   50% { box-shadow: 0 0 0 8px rgba(234,179,8,0); }
 }
-.climb-tut-btn:active { background: rgba(34,197,94,0.2); border-color: var(--climb-primary); transform: scale(0.98); }
+.climb-tut-btn:active { background: rgba(34,197,94,0.2); border-color: var(--climb-primary); transform: scale(0.96); }
+
+/* [v13.6] 튜토리얼 좌측 = 방향전환 노란색, 우측 = 오르기 녹색 */
+#climb-tut-btn-left {
+  background: linear-gradient(180deg, rgba(234,179,8,0.12) 0%, rgba(26,32,48,0.85) 100%);
+  border-color: rgba(234,179,8,0.5);
+}
+#climb-tut-btn-left .climb-input-btn-label { color: rgba(234,179,8,0.95); }
+#climb-tut-btn-left .climb-input-btn-icon { color: rgba(234,179,8,0.95); }
+#climb-tut-btn-right {
+  background: linear-gradient(180deg, rgba(34,197,94,0.12) 0%, rgba(26,32,48,0.85) 100%);
+  border-color: rgba(34,197,94,0.5);
+}
+#climb-tut-btn-right .climb-input-btn-label { color: rgba(34,197,94,0.95); }
+#climb-tut-btn-right .climb-input-btn-icon { color: rgba(34,197,94,0.95); }
 
 .climb-tut-complete {
   position: absolute; inset: 0;
@@ -3949,7 +4170,10 @@ body {
         </div>
 
         <div class="intro-secondary-row">
-          <button class="intro-secondary-btn" onclick="App.showRanking()" data-i18n="intro.ranking">🏆 랭킹</button>
+          <button class="intro-secondary-btn" onclick="App.showRanking()">
+            <span class="svg-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></span>
+            <span data-i18n="intro.ranking">랭킹</span>
+          </button>
           <button class="intro-secondary-btn" onclick="App.closeSettingsMenu(); App.showTutorialSelect()" data-i18n="intro.tutorial">📚 튜토리얼</button>
         </div>
       </div>
@@ -3997,12 +4221,12 @@ body {
           </div>
         </div>
         <div class="mode-card-desc" data-i18n="mode.challenge.desc">
-          60초 안에 최고 점수에 도전. 마지막 10초는 보너스 타임 (1.5배)!
+          30초 안에 최고 점수에 도전. 마지막 5초는 보너스 타임 (1.5배)!
         </div>
         <div class="mode-card-features">
-          <span class="feature-chip" data-i18n="mode.challenge.feat1">⏰ 60초</span>
+          <span class="feature-chip" data-i18n="mode.challenge.feat1">⏰ 30초</span>
           <span class="feature-chip" data-i18n="mode.challenge.feat2">💥 1.5x 보너스</span>
-          <span class="feature-chip" data-i18n="mode.challenge.feat3">🏆 랭킹 등록</span>
+          <span class="feature-chip"><span class="svg-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></span> <span data-i18n="mode.challenge.feat3">랭킹 등록</span></span>
         </div>
         <div class="mode-card-stats">
           <span class="mode-best-label" data-i18n="mode.best">🏆 최고 기록</span>
@@ -4067,7 +4291,7 @@ body {
       </div>
       <div style="font-size: 13px; color: var(--text-secondary); max-width: 320px; line-height: 1.6;" data-i18n-html="challenge.body">
         이 점수를 넘어서면 승리!<br>
-        <strong>챌린지 모드 (60초)</strong>로 도전합니다.
+        <strong>챌린지 모드 (30초)</strong>로 도전합니다.
       </div>
       <button class="btn btn-large" style="max-width: 280px;" onclick="App.acceptChallenge()" data-i18n="challenge.start">⚔️ 도전 시작</button>
     </div>
@@ -4346,8 +4570,23 @@ body {
     </div>
 
     <div class="climb-tut-input">
-      <button class="climb-tut-btn" id="climb-tut-btn-left" onclick="ClimbTutorial.handleInput('left')">◀</button>
-      <button class="climb-tut-btn" id="climb-tut-btn-right" onclick="ClimbTutorial.handleInput('right')">▶</button>
+      <button class="climb-tut-btn" id="climb-tut-btn-left" onclick="ClimbTutorial.handleInput('turn')">
+        <span class="climb-input-btn-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7"/>
+            <path d="M3 4v5h5"/>
+          </svg>
+        </span>
+        <span class="climb-input-btn-label" data-i18n="climb.btn.turn">방향전환</span>
+      </button>
+      <button class="climb-tut-btn" id="climb-tut-btn-right" onclick="ClimbTutorial.handleInput('up')">
+        <span class="climb-input-btn-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 5 L20 17 L4 17 Z"/>
+          </svg>
+        </span>
+        <span class="climb-input-btn-label" data-i18n="climb.btn.up">오르기</span>
+      </button>
     </div>
 
     <div class="climb-tut-complete" id="climb-tut-complete">
@@ -4396,14 +4635,29 @@ body {
       <div class="climb-stairs" id="climb-stairs"></div>
     </div>
 
-    <!-- 좌/우 터치 존 -->
-    <div class="climb-touch-zone climb-touch-left" onclick="Climb.handleInput('left')"></div>
-    <div class="climb-touch-zone climb-touch-right" onclick="Climb.handleInput('right')"></div>
+    <!-- [v13] 좌/우 터치 존 → 턴/업 -->
+    <div class="climb-touch-zone climb-touch-left" onclick="Climb.handleInput('turn')"></div>
+    <div class="climb-touch-zone climb-touch-right" onclick="Climb.handleInput('up')"></div>
 
-    <!-- 좌/우 시각 버튼 (모바일 명확성) -->
+    <!-- [v13] 턴/업 시각 버튼 (모바일 명확성) -->
     <div class="climb-input-hint">
-      <button class="climb-input-btn climb-input-left" onclick="Climb.handleInput('left')">◀</button>
-      <button class="climb-input-btn climb-input-right" onclick="Climb.handleInput('right')">▶</button>
+      <button class="climb-input-btn climb-input-turn" onclick="Climb.handleInput('turn')" aria-label="Turn">
+        <span class="climb-input-btn-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7"/>
+            <path d="M3 4v5h5"/>
+          </svg>
+        </span>
+        <span class="climb-input-btn-label" data-i18n="climb.btn.turn">방향전환</span>
+      </button>
+      <button class="climb-input-btn climb-input-up" onclick="Climb.handleInput('up')" aria-label="Up">
+        <span class="climb-input-btn-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 5 L20 17 L4 17 Z"/>
+          </svg>
+        </span>
+        <span class="climb-input-btn-label" data-i18n="climb.btn.up">오르기</span>
+      </button>
     </div>
   </div>
 
@@ -4438,13 +4692,16 @@ body {
 
       <div class="climb-pause-actions">
         <button class="climb-pause-btn-action continue" onclick="Climb.resume()">
-          <span>▶</span><span data-i18n="climb.pause.continue">수련 계속</span>
+          <span class="svg-icon"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4l14 8-14 8V4z"/></svg></span>
+          <span data-i18n="climb.pause.continue">수련 계속</span>
         </button>
         <button class="climb-pause-btn-action restart" onclick="Climb.restartFromPause()">
-          <span>🔄</span><span data-i18n="climb.pause.restart">다시 시작</span>
+          <span class="svg-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></span>
+          <span data-i18n="climb.pause.restart">다시 시작</span>
         </button>
         <button class="climb-pause-btn-action home" onclick="Climb.quitToHome()">
-          <span data-i18n="climb.pause.home">🏠 홈으로</span>
+          <span class="svg-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>
+          <span data-i18n="climb.pause.home">홈으로</span>
         </button>
       </div>
     </div>
@@ -4491,11 +4748,18 @@ body {
       <!-- 액션 -->
       <div class="climb-result-actions">
         <button class="climb-result-btn retry" onclick="Climb.start()">
-          <span>🔄</span><span data-i18n="climb.result.retry">한 번 더!</span>
+          <span class="svg-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></span>
+          <span data-i18n="climb.result.retry">한 번 더!</span>
         </button>
         <div class="climb-result-secondary-row">
-          <button class="climb-result-btn secondary" onclick="App.showRanking()" data-i18n="climb.result.ranking">🏆 랭킹</button>
-          <button class="climb-result-btn secondary" onclick="App.showIntro()" data-i18n="climb.result.home">🏠 홈</button>
+          <button class="climb-result-btn secondary" onclick="App.showRanking()">
+            <span class="svg-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></span>
+            <span data-i18n="climb.result.ranking">랭킹</span>
+          </button>
+          <button class="climb-result-btn secondary" onclick="App.showIntro()">
+            <span class="svg-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></span>
+            <span data-i18n="climb.result.home">홈</span>
+          </button>
         </div>
       </div>
     </div>
@@ -4645,7 +4909,7 @@ const I18N = {
     // ===== 인트로 (메인화면) =====
     'intro.tagline': '각성 · 수련 · 성장 · 함께',
     'intro.cta': '도장 입장',
-    'intro.ranking': '🏆 랭킹',
+    'intro.ranking': '랭킹',
     'intro.tutorial': '📚 튜토리얼',
     'intro.toggle.voice': '🔊 음성',
     'intro.toggle.sound': '🥁 효과음',
@@ -4662,10 +4926,10 @@ const I18N = {
     'mode.practice.feat3': '💝 격파 회복',
     'mode.challenge.title': '챌린지 모드',
     'mode.challenge.tag': 'RANKED',
-    'mode.challenge.desc': '60초 안에 최고 점수에 도전. 마지막 10초는 보너스 타임 (1.5배)!',
-    'mode.challenge.feat1': '⏰ 60초',
+    'mode.challenge.desc': '30초 안에 최고 점수에 도전. 마지막 5초는 보너스 타임 (1.5배)!',
+    'mode.challenge.feat1': '⏰ 30초',
     'mode.challenge.feat2': '💥 1.5x 보너스',
-    'mode.challenge.feat3': '🏆 랭킹 등록',
+    'mode.challenge.feat3': '랭킹 등록',
     'mode.best': '🏆 최고 기록',
     'mode.minitag.practice': '🥋 일반 모드',
     'mode.minitag.challenge': '⚡ 챌린지 모드',
@@ -4685,7 +4949,7 @@ const I18N = {
     'challenge.default.name': '친구',
     'challenge.score': '기록',
     'challenge.belt.default': '흰띠',
-    'challenge.body': '<strong>챌린지 모드 (60초)</strong>로 도전합니다.',
+    'challenge.body': '<strong>챌린지 모드 (30초)</strong>로 도전합니다.',
     'challenge.start': '⚔️ 도전 시작',
 
     // ===== 게임 화면 =====
@@ -4850,8 +5114,8 @@ const I18N = {
     'climb.char.start': '⚔️ 등반 시작!',
 
     // ===== TKD Climb 튜토리얼 =====
-    'climb.tut.s1': '사범님: "좌우 발판을 밟으며 올라가라!"',
-    'climb.tut.s2': '사범님: "체력이 떨어지기 전에 계속 등반하라!"',
+    'climb.tut.s1': '사범님: "[오르기]를 눌러 진행 방향으로 한 칸 올라가라!"',
+    'climb.tut.s2': '사범님: "계단이 꺾이는 곳에서는 [방향전환]을 눌러라!"',
     'climb.tut.s3': '사범님: "송판이 보이면 그대로 격파하라! 게이지가 회복된다."',
     'climb.tut.skip': '건너뛰기',
     'climb.tut.skip.confirm': '튜토리얼을 건너뛸까요?',
@@ -4861,6 +5125,8 @@ const I18N = {
 
     // ===== TKD Climb 게임 =====
     'climb.belt.up': '띠 승급!',
+    'climb.btn.turn': '방향전환',
+    'climb.btn.up': '오르기',
 
     // ===== TKD Climb 일시정지 =====
     'climb.pause.title': '잠시 휴식',
@@ -4870,7 +5136,7 @@ const I18N = {
     'climb.pause.combo': '콤보',
     'climb.pause.continue': '수련 계속',
     'climb.pause.restart': '다시 시작',
-    'climb.pause.home': '🏠 홈으로',
+    'climb.pause.home': '홈으로',
     'climb.confirm.abort': '정말 종료할까요? 현재 기록은 저장되지 않습니다.',
 
     // ===== TKD Climb 결과 =====
@@ -4880,8 +5146,8 @@ const I18N = {
     'climb.result.time': '생존 시간',
     'climb.result.total': '누적 층수',
     'climb.result.retry': '한 번 더!',
-    'climb.result.ranking': '🏆 랭킹',
-    'climb.result.home': '🏠 홈',
+    'climb.result.ranking': '랭킹',
+    'climb.result.home': '홈',
     'climb.result.aborted': '중단됨',
     'climb.result.beltup': '승급!',
 
@@ -4918,7 +5184,7 @@ const I18N = {
     // ===== Intro (Main) =====
     'intro.tagline': 'Awaken · Train · Grow · Together',
     'intro.cta': 'Enter Dojo',
-    'intro.ranking': '🏆 Ranking',
+    'intro.ranking': 'Ranking',
     'intro.tutorial': '📚 Tutorial',
     'intro.toggle.voice': '🔊 Voice',
     'intro.toggle.sound': '🥁 SFX',
@@ -4935,10 +5201,10 @@ const I18N = {
     'mode.practice.feat3': '💝 Heal on Break',
     'mode.challenge.title': 'Challenge',
     'mode.challenge.tag': 'RANKED',
-    'mode.challenge.desc': 'Score the highest in 60 seconds. Last 10 seconds is bonus time (1.5x)!',
-    'mode.challenge.feat1': '⏰ 60s',
+    'mode.challenge.desc': 'Score the highest in 30 seconds. Last 5 seconds is bonus time (1.5x)!',
+    'mode.challenge.feat1': '⏰ 30s',
     'mode.challenge.feat2': '💥 1.5x Bonus',
-    'mode.challenge.feat3': '🏆 Leaderboard',
+    'mode.challenge.feat3': 'Leaderboard',
     'mode.best': '🏆 Best',
     'mode.minitag.practice': '🥋 Practice',
     'mode.minitag.challenge': '⚡ Challenge',
@@ -4958,7 +5224,7 @@ const I18N = {
     'challenge.default.name': 'Friend',
     'challenge.score': 'Score',
     'challenge.belt.default': 'White Belt',
-    'challenge.body': 'Take on this <strong>Challenge Mode (60s)</strong>.',
+    'challenge.body': 'Take on this <strong>Challenge Mode (30s)</strong>.',
     'challenge.start': '⚔️ Accept Challenge',
 
     // ===== Game Screen =====
@@ -5123,8 +5389,8 @@ const I18N = {
     'climb.char.start': '⚔️ Start Climbing!',
 
     // ===== TKD Climb tutorial =====
-    'climb.tut.s1': 'Master: "Step on left/right platforms to climb up!"',
-    'climb.tut.s2': 'Master: "Keep climbing before your stamina runs out!"',
+    'climb.tut.s1': 'Master: "Press [Climb] to step up in your direction!"',
+    'climb.tut.s2': 'Master: "When stairs change direction, press [Turn]!"',
     'climb.tut.s3': 'Master: "Break boards on sight! Your gauge will recover."',
     'climb.tut.skip': 'Skip',
     'climb.tut.skip.confirm': 'Skip the tutorial?',
@@ -5134,6 +5400,8 @@ const I18N = {
 
     // ===== TKD Climb game =====
     'climb.belt.up': 'Belt up!',
+    'climb.btn.turn': 'Turn',
+    'climb.btn.up': 'Climb',
 
     // ===== TKD Climb pause =====
     'climb.pause.title': 'Brief rest',
@@ -5143,7 +5411,7 @@ const I18N = {
     'climb.pause.combo': 'Combo',
     'climb.pause.continue': 'Continue',
     'climb.pause.restart': 'Restart',
-    'climb.pause.home': '🏠 Home',
+    'climb.pause.home': 'Home',
     'climb.confirm.abort': 'Really quit? Current progress will not be saved.',
 
     // ===== TKD Climb result =====
@@ -5153,8 +5421,8 @@ const I18N = {
     'climb.result.time': 'Survival Time',
     'climb.result.total': 'Total Floors',
     'climb.result.retry': 'One More!',
-    'climb.result.ranking': '🏆 Ranking',
-    'climb.result.home': '🏠 Home',
+    'climb.result.ranking': 'Ranking',
+    'climb.result.home': 'Home',
     'climb.result.aborted': 'Aborted',
     'climb.result.beltup': 'Up!',
 
@@ -5299,12 +5567,13 @@ const App = {
       // Climb 게임 화면에서만 동작
       const climbGame = document.getElementById('climb-game-screen');
       if (climbGame && climbGame.classList.contains('active') && Climb.state.isRunning && !Climb.state.isPaused) {
+        // [v13] 좌측 키 = 턴, 우측/스페이스 = 업
         if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
           e.preventDefault();
-          Climb.handleInput('left');
-        } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+          Climb.handleInput('turn');
+        } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D' || e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
           e.preventDefault();
-          Climb.handleInput('right');
+          Climb.handleInput('up');
         } else if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
           e.preventDefault();
           Climb.pause();
@@ -5323,10 +5592,10 @@ const App = {
       if (climbTut && climbTut.classList.contains('active')) {
         if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
           e.preventDefault();
-          ClimbTutorial.handleInput('left');
-        } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+          ClimbTutorial.handleInput('turn');
+        } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D' || e.key === ' ' || e.key === 'ArrowUp') {
           e.preventDefault();
-          ClimbTutorial.handleInput('right');
+          ClimbTutorial.handleInput('up');
         }
       }
     });
@@ -5869,8 +6138,8 @@ const Game = {
         nameKey: 'mode.challenge.title',
         icon: '⚡',
         maxLives: Infinity,
-        duration: 60,
-        bonusTimeStart: 50,
+        duration: 30,
+        bonusTimeStart: 25,
         bonusMultiplier: 1.5,
       },
     },
@@ -7246,9 +7515,17 @@ const Climb = {
       maxCombo: 0,
       breaks: 0,
       breakAttempts: 0,
+      // [v13 REFACTOR] 발판 100% 교차 (좌-우-좌-우...)
+      // upcoming[i] = i번째 미래 발판이 우측인지 (true=right, false=left)
+      // 첫 발판(현재)이 right이므로 upcoming[0]=left, [1]=right, ...
       upcoming: this.generatePattern(20),
       obstacles: this.generateObstacles(20, 0),
       currentDir: 'right',
+      // [v13 NEW] 캐릭터 facing — 'left' or 'right'. 시작은 right
+      facing: 'right',
+      // [v13.8 NEW] 지나온 발판 (최근 5칸) — 시각적으로 캐릭터 아래에 표시
+      // 각 항목: { dir: 'left'|'right' }
+      passed: [],
       startTime: Date.now(),
       elapsedSec: 0,
       isAborted: false,
@@ -7261,6 +7538,8 @@ const Climb = {
 
     // [v13 FIX] 첫 obstacleAtCurrent 세팅 — 첫 발판의 다음 칸 장애물
     this.state.obstacleAtCurrent = this.state.obstacles[0];
+    // [v13 NEW] 시작 facing은 첫 발판 방향과 일치 (첫 등반은 turn 없이 가능)
+    this.state.facing = this.state.upcoming[0] ? 'right' : 'left';
 
     // 사망 애니메이션 클래스 제거 (이전 게임 잔재)
     const container = document.getElementById('climb-game-screen');
@@ -7280,6 +7559,9 @@ const Climb = {
 
     // 캐릭터 등장 사운드
     if (App.settings.sound) Audio.playBeep();
+
+    // [v13 NEW] 등반 시작 시 경쾌한 BGM 시작
+    Audio.startClimbBGM();
   },
 
   // ===== 캐릭터 적용 =====
@@ -7288,11 +7570,26 @@ const Climb = {
     // 여기서는 특별히 할 일 없음 (확장 여지)
   },
 
-  // ===== 패턴 생성 =====
-  generatePattern(count) {
+  // ===== 패턴 생성 (v13.7 진짜 무한의 계단) =====
+  // 한 방향으로 "구간"이 이어지다가 가끔 꺾임
+  // 예: 우-우-우-우-우-좌-좌-좌-우-우-우-...
+  // 사용자는 ▲(같은 방향 진행)을 많이 누르고, 가끔 꺾이는 지점에서 🔄(방향전환) 누름
+  generatePattern(count, startDir) {
     const pattern = [];
+    // 시작 방향: 인자 없으면 랜덤
+    let dir = (typeof startDir === 'boolean') ? startDir : Math.random() > 0.5;
+    let runLength = 0;
+    // 한 구간 길이: 3~6칸 (매번 랜덤)
+    let runMax = 3 + Math.floor(Math.random() * 4);
     for (let i = 0; i < count; i++) {
-      pattern.push(Math.random() > 0.5);
+      pattern.push(dir);
+      runLength++;
+      if (runLength >= runMax) {
+        // 꺾임
+        dir = !dir;
+        runLength = 0;
+        runMax = 3 + Math.floor(Math.random() * 4);
+      }
     }
     return pattern;
   },
@@ -7362,40 +7659,54 @@ const Climb = {
     this.renderGauge();
   },
 
-  // ===== 입력 처리 =====
-  handleInput(direction) {
+  // ===== 입력 처리 (v13.7 진짜 무한의 계단) =====
+  // 메커니즘:
+  //   - 캐릭터는 항상 한 방향을 _바라봄_ (facing: 'left' | 'right')
+  //   - ▲ '오르기': facing 방향으로 한 칸 올라감 (facing 그대로)
+  //   - 🔄 '방향전환': facing 토글 + 한 칸 올라감 (반대 방향으로 돌면서)
+  //   - 판정: 새 facing이 다음 발판 방향과 일치 → 성공, 불일치 → 추락
+  // 즉 "오르기"는 직진, "방향전환"은 꺾어서 올라감.
+  handleInput(action) {
     if (!this.state.isRunning || this.state.isPaused) return;
 
-    // 페이크 처리: 페이크 중이면 잘못 누른 거로 판정
     const inFake = Date.now() < this.state.fakeUntil;
     const ob = this.state.obstacleAtCurrent;
 
-    // [v13 FIX] 명상 구간이 다음 칸이면 자동 진행 (입력은 진행 트리거 역할)
-    // 명상이면 방향 무시하고 무조건 통과 (사용자가 어떤 방향이든 누르면 진행)
+    // [v13 호환] 구버전 'left'/'right' (키보드)
+    if (action === 'left') action = 'turn';
+    else if (action === 'right') action = 'up';
+    if (action !== 'turn' && action !== 'up') return;
+
+    // 명상 구간이 다음 칸이면 어떤 액션이든 자동 진행
     if (ob && ob.type === 'meditation') {
-      // setTimeout으로 자동 진행될 예정이지만, 사용자 입력 시 즉시 처리
       if (this.meditationTimeout) {
         clearTimeout(this.meditationTimeout);
         this.meditationTimeout = null;
       }
-      this.handleSuccess();
+      this.handleSuccess(action);
       return;
     }
 
-    const expected = this.state.upcoming[0] ? 'right' : 'left';
-
-    // 페이크 장애물: 표시된 방향 != 실제 방향
+    // 다음 발판 방향
+    let nextRight = !!this.state.upcoming[0];
+    // 페이크 중이면 표시는 거짓 → 실제는 반대
     if (ob && ob.type === 'fake' && inFake) {
-      // 페이크 중에 누르면 무조건 fail (추락)
-      this.gameOver('fall');
-      return;
+      nextRight = !nextRight;
     }
 
-    // 일반 판정
-    if (direction === expected) {
-      this.handleSuccess();
+    // === 핵심: 액션 후의 facing이 다음 발판 방향과 일치하는지 ===
+    // 'up' → facing 그대로
+    // 'turn' → facing 토글
+    const facingAfter = (action === 'up')
+      ? this.state.facing
+      : (this.state.facing === 'right' ? 'left' : 'right');
+    const facingRightAfter = facingAfter === 'right';
+
+    if (nextRight === facingRightAfter) {
+      // 진행 방향 일치 → 등반 성공
+      this.handleSuccess(action);
     } else {
-      // 잘못 누름 → 송판/이중송판 위에 있으면 board-hit, 아니면 fall
+      // 잘못된 방향 → 추락 또는 송판 충돌
       const reason = (ob && (ob.type === 'break' || ob.type === 'double' || ob.type === 'shout'))
         ? 'board-hit'
         : 'fall';
@@ -7404,7 +7715,8 @@ const Climb = {
   },
 
   // ===== 등반 성공 =====
-  handleSuccess() {
+  // jumpType: 'turn' (방향전환점프) | 'up' (직진점프) | undefined (명상 자동)
+  handleSuccess(jumpType) {
     const ob = this.state.obstacleAtCurrent;
 
     // 격파 송판 처리
@@ -7418,12 +7730,16 @@ const Climb = {
       this.state.gauge = Math.min(100, this.state.gauge + recovery);
       if (App.settings.sound) Audio.playBoardBreak();
       this.vibrate([20, 30, 40]);
+      // [v13 NEW] 격파 효과 메시지
+      this.showEffectMsg(`🪵 격파! +${recovery}%`, 'break');
     }
 
     // 명상 구간: 게이지 100%
     if (ob && ob.type === 'meditation') {
       this.state.gauge = 100;
       if (App.settings.sound) Audio.playMeditation();
+      // [v13 NEW] 명상 효과 메시지
+      this.showEffectMsg('✨ 명상 · 게이지 100%', 'meditation');
     }
 
     // 진행
@@ -7437,8 +7753,25 @@ const Climb = {
     if (tier) recovery = tier.recovery;
     this.state.gauge = Math.min(100, this.state.gauge + recovery);
 
-    // 방향 변경
-    this.state.currentDir = this.state.upcoming[0] ? 'right' : 'left';
+    // [v13.7 진짜 무한의 계단] facing은 handleInput 결과에 따라 이미 결정됨.
+    //   - jumpType='up' → facing 그대로
+    //   - jumpType='turn' → facing 토글
+    //   - jumpType=undefined (명상 자동) → facing 그대로
+    if (jumpType === 'turn') {
+      this.state.facing = this.state.facing === 'right' ? 'left' : 'right';
+    }
+
+    // [v13.8 NEW] 떠나는 발판을 passed 배열에 push
+    //   passed[i].jumpDir = 그 발판에서 _다음_ 발판으로 점프할 때의 방향
+    //   passed[0]의 jumpDir = 새 currentDir (= 새 facing, 방금 캐릭터가 점프해 온 방향)
+    this.state.passed.unshift({ jumpDir: this.state.facing });
+    if (this.state.passed.length > 5) {
+      this.state.passed.length = 5; // 최근 5칸만
+    }
+
+    // currentDir = 캐릭터가 새로 도착한 발판의 방향 = facing
+    // (등반 성공했다는 건 facing이 다음 발판 방향과 일치한다는 뜻)
+    this.state.currentDir = this.state.facing;
 
     // 패턴 시프트 + 새 패턴 채우기
     this.state.upcoming.shift();
@@ -7468,7 +7801,11 @@ const Climb = {
       this.meditationTimeout = setTimeout(() => {
         if (this.state.isRunning && !this.state.isPaused
             && this.state.obstacleAtCurrent && this.state.obstacleAtCurrent.type === 'meditation') {
-          this.handleSuccess();
+          // 명상 자동 진행 — 다음 발판 방향에 맞춰 facing 자동 조정
+          const nextRight = !!this.state.upcoming[0];
+          const facingRight = this.state.facing === 'right';
+          // facing이 다음 발판과 다르면 turn처럼 처리
+          this.handleSuccess(nextRight === facingRight ? 'up' : 'turn');
         }
       }, 800);
     }
@@ -7489,15 +7826,23 @@ const Climb = {
 
     this.render();
 
-    // [v13 NEW] 캐릭터 점프 애니메이션 + 발판 스크롤 효과
-    // 새 currentDir이 'right'면 우측 발판으로 점프, 'left'면 좌측 발판으로 점프
+    // [v13 REFACTOR] 캐릭터 점프 애니메이션 + 발판 스크롤 효과
+    // jumpType:
+    //   - 'turn' (방향전환점프) → currentDir 방향으로 도약 (charJumpRight/Left)
+    //   - 'up' (직진점프) → 같은 자리 위로 (charJumpUp)
+    //   - undefined (명상 자동) → currentDir 방향
     requestAnimationFrame(() => {
       const charImg = document.querySelector('.climb-character');
       if (charImg) {
-        charImg.classList.remove('jumping-left', 'jumping-right');
+        charImg.classList.remove('jumping-left', 'jumping-right', 'jumping-up');
         // 강제 reflow
         void charImg.offsetWidth;
-        charImg.classList.add(this.state.currentDir === 'right' ? 'jumping-right' : 'jumping-left');
+        if (jumpType === 'up') {
+          charImg.classList.add('jumping-up');
+        } else {
+          // 'turn' 또는 명상 (undefined)
+          charImg.classList.add(this.state.currentDir === 'right' ? 'jumping-right' : 'jumping-left');
+        }
       }
       const stairsEl = document.getElementById('climb-stairs');
       if (stairsEl) {
@@ -7522,6 +7867,36 @@ const Climb = {
       else if (c === 30) Audio.playMilestone20();
       else if (c >= 50) Audio.playMilestone30();
     }
+    // [v13 NEW] 콤보 마일스톤 메시지
+    this.showEffectMsg(`COMBO ×${c}`, 'combo');
+  },
+
+  // [v13 NEW] 짧은 효과 메시지 (격파, 명상 등)
+  showEffectMsg(text, type = '') {
+    const container = document.getElementById('climb-game-screen');
+    if (!container) return;
+    const el = document.createElement('div');
+    el.className = `climb-effect-msg ${type}`;
+    el.textContent = text;
+    container.appendChild(el);
+    // 1.2초 후 자동 제거
+    setTimeout(() => { if (el && el.parentNode) el.parentNode.removeChild(el); }, 1300);
+  },
+
+  // [v13 NEW] 띠 승급 큰 배너
+  showBeltBanner(beltName) {
+    const container = document.getElementById('climb-game-screen');
+    if (!container) return;
+    const el = document.createElement('div');
+    el.className = 'climb-belt-banner';
+    const titleText = i18n.lang === 'ko' ? '띠 승급!' : 'BELT UP!';
+    el.innerHTML = `
+      <div class="climb-belt-banner-title">🎖️ ${titleText}</div>
+      <div class="climb-belt-banner-name">${beltName}</div>
+    `;
+    container.appendChild(el);
+    // [v13.10] 1.2초 후 자동 제거 — 게임 진행 방해 최소화
+    setTimeout(() => { if (el && el.parentNode) el.parentNode.removeChild(el); }, 1300);
   },
 
   checkBeltChange() {
@@ -7534,6 +7909,8 @@ const Climb = {
         container.classList.add('belt-flash');
         setTimeout(() => container.classList.remove('belt-flash'), 1000);
       }
+      // [v13 NEW] 큰 띠 승급 배너
+      this.showBeltBanner(i18n.t(belt.nameKey));
       if (App.settings.sound) Audio.playBeltUp();
       if (App.settings.voice) Voice.speak(i18n.t('climb.belt.up'));
       this.vibrate([50, 50, 50, 50, 100]);
@@ -7582,23 +7959,62 @@ const Climb = {
     if (!stairsEl) return;
     stairsEl.innerHTML = '';
 
-    // 현재 칸 (캐릭터 있는 위치)
+    // [v13.8] passed(지나온) + current + upcoming 모두 렌더
+    //   column-reverse 컨테이너이므로 _먼저 추가한 게 화면 아래_에 위치
+    //   순서: passed[N-1](가장 오래된) → ... → passed[0](방금 떠난) → current → upcoming[0] → ...
+    const STAIR_OFFSET = 50;
+    const MAX_OFFSET = 120;
+
+    // === 1. 지나온 발판 (passed) — 캐릭터 아래쪽, 페이드 ===
+    // passed[i].jumpDir = 그 발판에서 _다음_(상위) 발판으로 점프한 방향
+    // 그 발판의 X = 다음 발판 X에서 _jumpDir의 반대_ 방향 어긋남
+    // passed[0]는 캐릭터(0) 기준 -jumpDir_offset
+    // passed[1]는 passed[0] 기준 -passed[1].jumpDir_offset
+    // ...
+    const passedEls = [];
+    let pastCumX = 0;
+    for (let i = 0; i < this.state.passed.length; i++) {
+      const p = this.state.passed[i];
+      // 점프 방향이 right였으면 출발점은 좌측 (X-), left였으면 우측 (X+)
+      pastCumX += (p.jumpDir === 'right') ? -STAIR_OFFSET : STAIR_OFFSET;
+      const clampedX = Math.max(-MAX_OFFSET, Math.min(MAX_OFFSET, pastCumX));
+      const stair = document.createElement('div');
+      const passClass = `passed passed-${Math.min(i + 1, 5)}`;
+      stair.className = `climb-stair ${passClass}`;
+      stair.style.setProperty('--stair-x', clampedX + 'px');
+      passedEls.push(stair);
+    }
+    // 역순으로 DOM 추가 (가장 오래된 = 맨 아래)
+    for (let i = passedEls.length - 1; i >= 0; i--) {
+      stairsEl.appendChild(passedEls[i]);
+    }
+
+    // === 2. 현재 칸 (캐릭터) — X = 0 ===
     const cur = document.createElement('div');
-    cur.className = `climb-stair current ${this.state.currentDir}`;
-    cur.innerHTML = `<img class="climb-character" id="climb-char-img" src="${V5_IMAGES[this.state.selectedChar]}" alt="">`;
+    cur.className = `climb-stair current`;
+    cur.style.setProperty('--stair-x', '0px');
+    // [v13.10 FIX] 캐릭터 PNG가 _좌측 보고 있는_ 기본 형태이므로
+    //   facing='right' (우측 진행) → 좌우 반전 필요 (--char-flip=-1)
+    //   facing='left'  (좌측 진행) → 그대로 (--char-flip=1)
+    const flipX = this.state.facing === 'right' ? -1 : 1;
+    cur.innerHTML = `<img class="climb-character" id="climb-char-img" src="${V5_IMAGES[this.state.selectedChar]}" alt="" style="--char-flip: ${flipX};">`;
     stairsEl.appendChild(cur);
 
-    // 미래 5칸 (preview)
+    // === 3. 미래 5칸 (preview) — 누적 X로 위로 쌓임 ===
     const inFake = Date.now() < this.state.fakeUntil;
+    let cumulativeX = 0;
     for (let i = 0; i < 5; i++) {
-      let dir = this.state.upcoming[i] ? 'right' : 'left';
-      // 페이크: 첫 번째 미리보기 칸의 방향을 반대로 표시
+      let isRight = !!this.state.upcoming[i];
       if (i === 0 && this.state.obstacles[0] && this.state.obstacles[0].type === 'fake' && inFake) {
-        dir = dir === 'right' ? 'left' : 'right';
+        isRight = !isRight;
       }
+      cumulativeX += isRight ? STAIR_OFFSET : -STAIR_OFFSET;
+      const clampedX = Math.max(-MAX_OFFSET, Math.min(MAX_OFFSET, cumulativeX));
+
       const stair = document.createElement('div');
       const previewClass = `preview-${Math.min(i + 1, 4)}`;
-      stair.className = `climb-stair ${previewClass} ${dir}`;
+      stair.className = `climb-stair ${previewClass}`;
+      stair.style.setProperty('--stair-x', clampedX + 'px');
       const ob = this.state.obstacles[i];
       if (ob && ob.type !== 'meditation' && ob.type !== 'fake') {
         stair.classList.add('has-obstacle');
@@ -7646,6 +8062,8 @@ const Climb = {
     this.state.isPaused = true;
     // 명상 타이머가 돌고 있으면 일시정지
     if (this.meditationTimeout) { clearTimeout(this.meditationTimeout); this.meditationTimeout = null; }
+    // [v13] BGM 일시정지
+    Audio.stopClimbBGM();
     showScreen('climb-pause-screen');
     this.renderPauseInfo();
   },
@@ -7653,12 +8071,17 @@ const Climb = {
   resume() {
     this.state.isPaused = false;
     showScreen('climb-game-screen');
+    // [v13] BGM 재개
+    Audio.startClimbBGM();
     // 명상 칸이면 타이머 재시작
     if (this.state.obstacleAtCurrent && this.state.obstacleAtCurrent.type === 'meditation') {
       this.meditationTimeout = setTimeout(() => {
         if (this.state.isRunning && !this.state.isPaused
             && this.state.obstacleAtCurrent && this.state.obstacleAtCurrent.type === 'meditation') {
-          this.handleSuccess();
+          // [v13.11] 명상 자동 진행 — 다음 발판 방향에 맞춰 facing 자동 조정
+          const nextRight = !!this.state.upcoming[0];
+          const facingRight = this.state.facing === 'right';
+          this.handleSuccess(nextRight === facingRight ? 'up' : 'turn');
         }
       }, 1200);
     }
@@ -7826,6 +8249,8 @@ const Climb = {
     if (this.gaugeInterval) { clearInterval(this.gaugeInterval); this.gaugeInterval = null; }
     if (this.timeInterval) { clearInterval(this.timeInterval); this.timeInterval = null; }
     if (this.meditationTimeout) { clearTimeout(this.meditationTimeout); this.meditationTimeout = null; }
+    // [v13 NEW] BGM 정지
+    Audio.stopClimbBGM();
   },
 
   // ===== 캐릭터 선택 그리드 렌더 =====
@@ -7904,15 +8329,18 @@ const ClimbTutorial = {
     { msgKey: 'climb.tut.s2', target: 5, showHud: true,  obstacle: false },
     { msgKey: 'climb.tut.s3', target: 1, showHud: true,  obstacle: true },
   ],
-  state: { stepIdx: 0, progress: 0, upcoming: [], hasObstacle: false, gauge: 100, gaugeInterval: null, autoStarted: false },
+  state: { stepIdx: 0, progress: 0, upcoming: [], hasObstacle: false, gauge: 100, gaugeInterval: null, autoStarted: false, facing: 'right', currentDir: 'right' },
 
   start(auto = false) {
     this.state.autoStarted = auto;
     this.state.stepIdx = 0;
     this.state.progress = 0;
     this.state.gauge = 100;
-    this.state.upcoming = [false, true, false, true, false, true, false];
+    // [v13.7] stage 0 — 직진 학습용. 처음엔 모두 우측(facing과 같음) → ▲ 연타로 익힘
+    this.state.upcoming = [true, true, true, true, true, true, true];
     this.state.hasObstacle = false;
+    this.state.facing = 'right';
+    this.state.currentDir = 'right';
     showScreen('climb-tutorial-screen');
     this.applyStep();
   },
@@ -7933,8 +8361,18 @@ const ClimbTutorial = {
     // HUD 표시
     const hud = document.getElementById('climb-tut-hud');
     if (hud) hud.classList.toggle('show', stage.showHud);
-    // 패턴 변경
-    if (this.state.stepIdx === 1) this.state.upcoming = [Math.random() > 0.5, Math.random() > 0.5, Math.random() > 0.5, Math.random() > 0.5, Math.random() > 0.5, Math.random() > 0.5, Math.random() > 0.5];
+    // [v13.7] 진짜 무한의 계단 — 한 방향 구간 + 가끔 꺾임
+    if (this.state.stepIdx === 1) {
+      this.state.upcoming = [];
+      let dir = this.state.facing === 'right';
+      let runLength = 0;
+      let runMax = 3 + Math.floor(Math.random() * 3);  // 3~5칸
+      for (let i = 0; i < 7; i++) {
+        this.state.upcoming.push(dir);
+        runLength++;
+        if (runLength >= runMax) { dir = !dir; runLength = 0; runMax = 3 + Math.floor(Math.random() * 3); }
+      }
+    }
     if (this.state.stepIdx === 2) this.state.hasObstacle = true;
     this.state.progress = 0;
     this.state.gauge = 100;
@@ -7968,19 +8406,30 @@ const ClimbTutorial = {
     if (!stairsEl) return;
     stairsEl.innerHTML = '';
 
-    // 현재 칸
+    const STAIR_OFFSET = 50;
+    const MAX_OFFSET = 120;
+
+    // 현재 칸 (X = 0)
     const cur = document.createElement('div');
-    cur.className = `climb-stair current right`;
+    cur.className = `climb-stair current`;
+    cur.style.setProperty('--stair-x', '0px');
     const charKey = localStorage.getItem('tkdClimbSelectedChar') || 'fire';
-    cur.innerHTML = `<img class="climb-character" src="${V5_IMAGES[charKey]}" alt="">`;
+    // [v13.10 FIX] PNG 좌측 기본 → facing=right일 때 반전
+    const flipX = this.state.facing === 'right' ? -1 : 1;
+    cur.innerHTML = `<img class="climb-character" src="${V5_IMAGES[charKey]}" alt="" style="--char-flip: ${flipX};">`;
     stairsEl.appendChild(cur);
 
-    // 미래 5칸
+    // 미래 5칸 — 누적 X
+    let cumulativeX = 0;
     for (let i = 0; i < 5; i++) {
-      const dir = this.state.upcoming[i] ? 'right' : 'left';
+      const isRight = !!this.state.upcoming[i];
+      cumulativeX += isRight ? STAIR_OFFSET : -STAIR_OFFSET;
+      const clampedX = Math.max(-MAX_OFFSET, Math.min(MAX_OFFSET, cumulativeX));
+
       const stair = document.createElement('div');
       const previewClass = `preview-${Math.min(i + 1, 4)}`;
-      stair.className = `climb-stair ${previewClass} ${dir}`;
+      stair.className = `climb-stair ${previewClass}`;
+      stair.style.setProperty('--stair-x', clampedX + 'px');
       if (i === 0 && this.state.hasObstacle) {
         stair.classList.add('has-obstacle', 'next-target');
         stair.innerHTML = `<span class="climb-stair-obstacle">🪵</span>`;
@@ -7992,20 +8441,53 @@ const ClimbTutorial = {
   },
 
   updateGuide() {
-    const next = this.state.upcoming[0];
-    const btnL = document.getElementById('climb-tut-btn-left');
-    const btnR = document.getElementById('climb-tut-btn-right');
-    if (btnL) btnL.classList.toggle('guide-active', !next);
-    if (btnR) btnR.classList.toggle('guide-active', next);
+    // [v13.7] facing 기준: 다음 발판이 facing과 같으면 ▲, 다르면 🔄
+    const nextRight = !!this.state.upcoming[0];
+    const facingRight = this.state.facing === 'right';
+    const nextIsSame = (nextRight === facingRight);
+    const btnTurn = document.getElementById('climb-tut-btn-left');
+    const btnUp = document.getElementById('climb-tut-btn-right');
+    if (btnTurn) btnTurn.classList.toggle('guide-active', !nextIsSame);
+    if (btnUp) btnUp.classList.toggle('guide-active', nextIsSame);
   },
 
-  handleInput(direction) {
-    const expected = this.state.upcoming[0] ? 'right' : 'left';
-    if (direction === expected) {
+  handleInput(action) {
+    // [v13 호환] 'left' → 'turn', 'right' → 'up'
+    if (action === 'left') action = 'turn';
+    else if (action === 'right') action = 'up';
+    if (action !== 'turn' && action !== 'up') return;
+
+    // 액션 후 facing
+    const facingAfter = (action === 'up')
+      ? this.state.facing
+      : (this.state.facing === 'right' ? 'left' : 'right');
+    const facingRightAfter = facingAfter === 'right';
+
+    // 다음 발판 방향
+    const nextRight = !!this.state.upcoming[0];
+
+    if (nextRight === facingRightAfter) {
+      // 성공 — facing 적용 + 진행
+      this.state.facing = facingAfter;
+      this.state.currentDir = facingAfter;
       this.state.progress += 1;
       this.state.gauge = Math.min(100, this.state.gauge + 5);
+      // 점프 애니메이션
+      const charImg = document.querySelector('#climb-tut-stairs .climb-character');
+      if (charImg) {
+        charImg.classList.add(action === 'turn'
+          ? (this.state.currentDir === 'right' ? 'jumping-right' : 'jumping-left')
+          : 'jumping-up');
+        setTimeout(() => charImg && charImg.classList.remove('jumping-right', 'jumping-left', 'jumping-up'), 350);
+      }
+      // 패턴 시프트 — 한 방향 구간 + 가끔 꺾임 유지
       this.state.upcoming.shift();
-      this.state.upcoming.push(Math.random() > 0.5);
+      // 마지막 발판 방향과 같은 방향 70%, 꺾임 30%
+      const lastIsRight = this.state.upcoming.length > 0
+        ? this.state.upcoming[this.state.upcoming.length - 1]
+        : nextRight;
+      const continueDir = Math.random() < 0.7 ? lastIsRight : !lastIsRight;
+      this.state.upcoming.push(continueDir);
       if (this.state.stepIdx === 2) this.state.hasObstacle = false;
 
       const stage = this.stages[this.state.stepIdx];
@@ -8018,6 +8500,7 @@ const ClimbTutorial = {
       this.updateGuide();
       if (App.settings.sound) Audio.playBeep();
     } else {
+      // 실패 — 흔들림
       this.state.gauge = Math.max(20, this.state.gauge - 5);
       this.renderHud();
       const c = document.getElementById('climb-tutorial-screen');
@@ -8685,6 +9168,67 @@ const Audio = {
       // 기본 (abort 등)
       this.tone(NOTES.G4, 0.3, 'sine', VOL.feedback, ENV.pad);
     }
+  },
+
+  // ====================================================
+  // [v13 NEW] BGM — Climb 게임용 경쾌한 배경음악
+  // 외부 파일 없이 Web Audio로 생성. 8마디 멜로디 루프.
+  // ====================================================
+  _bgmInterval: null,
+  _bgmStep: 0,
+  _bgmPlaying: false,
+
+  startClimbBGM() {
+    if (this._bgmPlaying) return;
+    if (!App.settings.sound) return;
+    this._bgmPlaying = true;
+    this._bgmStep = 0;
+
+    // C장조 경쾌한 멜로디 (16스텝, 각 스텝 = 8분음표)
+    // 메인 멜로디 (위쪽 라인)
+    const melody = [
+      NOTES.C5, NOTES.E5, NOTES.G5, NOTES.E5,
+      NOTES.F5, NOTES.A5, NOTES.G5, NOTES.E5,
+      NOTES.D5, NOTES.F5, NOTES.A5, NOTES.F5,
+      NOTES.E5, NOTES.G5, NOTES.C5, 0,  // 0 = 쉼표
+    ];
+    // 베이스 (아래쪽 라인, 4스텝마다 변화)
+    const bass = [
+      NOTES.C3, 0, 0, 0,
+      NOTES.F3, 0, 0, 0,
+      NOTES.G3, 0, 0, 0,
+      NOTES.C3, 0, 0, 0,
+    ];
+
+    const stepDuration = 180; // ms per 8th note (≈ 83 BPM)
+
+    const playStep = () => {
+      if (!this._bgmPlaying || !App.settings.sound) return;
+      const i = this._bgmStep % 16;
+      const m = melody[i];
+      const b = bass[i];
+      // 멜로디
+      if (m && this.ctx) {
+        this.tone(m, 0.14, 'triangle', VOL.feedback * 0.5, ENV.pluck);
+      }
+      // 베이스
+      if (b && this.ctx) {
+        this.tone(b, 0.18, 'sine', VOL.feedback * 0.4, ENV.pluck);
+      }
+      this._bgmStep++;
+    };
+
+    playStep();
+    this._bgmInterval = setInterval(playStep, stepDuration);
+  },
+
+  stopClimbBGM() {
+    this._bgmPlaying = false;
+    if (this._bgmInterval) {
+      clearInterval(this._bgmInterval);
+      this._bgmInterval = null;
+    }
+    this._bgmStep = 0;
   },
 };
 
